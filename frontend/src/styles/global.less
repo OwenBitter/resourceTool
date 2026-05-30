@@ -1,0 +1,283 @@
+/* resourceTool 全局样式 - animal-island-ui 风格 */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background-color: #f8f8f0;
+  color: #5a4a3a;
+  font-family: 'Nunito', 'Noto Sans SC', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f0ede6;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d0c8b8;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b8b0a0;
+}
+
+/* 卡片悬停效果 */
+.island-card {
+  border-radius: 20px !important;
+  border: 2px solid transparent !important;
+  transition: all 0.3s ease !important;
+}
+.island-card:hover {
+  border-color: #19c8b9 !important;
+  box-shadow: 0 8px 24px rgba(25, 200, 185, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+/* 温暖按钮 */
+.island-btn {
+  border-radius: 20px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+}
+.island-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(25, 200, 185, 0.3);
+}
+.island-btn:active {
+  transform: translateY(0);
+}
+
+/* 页面标题 */
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #5a4a3a;
+  margin-bottom: 24px;
+  letter-spacing: -0.5px;
+}
+
+/* ── 标签芯片栏 ────────────────────────────────────────── */
+
+.tag-bar {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0ece6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tag-bar-label {
+  font-size: 12px;
+  color: #b8aaa0;
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.tag-chip {
+  border-radius: 12px !important;
+  padding: 0 10px !important;
+  cursor: pointer !important;
+  font-size: 12px !important;
+  line-height: 26px !important;
+  margin: 0 !important;
+  border: 1px solid #d9d0c8 !important;
+  color: #8a7a6a !important;
+  background: transparent !important;
+  transition: all 0.2s !important;
+  user-select: none;
+}
+.tag-chip:hover {
+  border-color: #19c8b9 !important;
+  color: #19c8b9 !important;
+}
+.tag-chip.active {
+  border: none !important;
+  color: #fff !important;
+  background: #19c8b9 !important;
+}
+
+.tag-chip-count {
+  opacity: 0.7;
+  margin-left: 4px;
+  font-size: 11px;
+}
+
+.tag-bar-btn {
+  font-size: 12px !important;
+  padding: 0 4px !important;
+}
+.tag-bar-btn.expand {
+  color: #19c8b9 !important;
+}
+.tag-bar-btn.clear {
+  color: #ff6b6b !important;
+}
+
+/* ── 表格内可点击标签 ──────────────────────────────────── */
+
+.movie-tag-clickable {
+  cursor: pointer !important;
+  border-radius: 8px !important;
+  font-size: 11px !important;
+  transition: all 0.15s ease !important;
+  user-select: none;
+  border: 1px solid #d9d0c8 !important;
+  color: #8a7a6a !important;
+  background: transparent !important;
+  margin: 0 !important;
+}
+.movie-tag-clickable:hover {
+  border-color: #19c8b9 !important;
+  color: #19c8b9 !important;
+}
+.movie-tag-clickable.toggling {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ── 标签选择器组件 ────────────────────────────────────── */
+
+.tag-selector-section {
+  margin-bottom: 16px;
+}
+.tag-selector-section:last-child {
+  margin-bottom: 0;
+}
+.tag-selector-label {
+  font-size: 12px;
+  color: #8a7a6a;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag-selector-label-count {
+  color: #b8aaa0;
+  font-size: 11px;
+}
+.tag-selector-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag-selector-chip {
+  cursor: pointer !important;
+  border-radius: 12px !important;
+  transition: all 0.15s ease !important;
+  user-select: none;
+  font-size: 12px !important;
+  line-height: 26px !important;
+  margin: 0 !important;
+}
+.tag-selector-chip.selected {
+  background: #19c8b9 !important;
+  color: #fff !important;
+  border-color: #19c8b9 !important;
+}
+.tag-selector-chip:not(.selected) {
+  border: 1px solid #d9d0c8 !important;
+  color: #8a7a6a !important;
+  background: transparent !important;
+}
+.tag-selector-chip:not(.selected):hover {
+  border-color: #19c8b9 !important;
+  color: #19c8b9 !important;
+}
+
+/* ── 筛选栏 ────────────────────────────────────────────── */
+
+.filter-card-body {
+  padding: 24px;
+}
+
+.header-area {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.page-subtitle {
+  color: #8a7a6a;
+  font-size: 13px;
+}
+
+.island-input {
+  border-radius: 14px !important;
+}
+.island-select {
+  width: 100% !important;
+  border-radius: 14px !important;
+}
+.island-btn-primary {
+  border-radius: 14px !important;
+}
+.actor-search-input {
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  height: 28px !important;
+}
+
+/* ── 响应式 ─────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .page-title {
+    font-size: 20px;
+  }
+  .page-subtitle {
+    font-size: 11px;
+  }
+
+  .filter-card-body {
+    padding: 12px;
+  }
+
+  .header-area {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .tag-bar {
+    gap: 4px;
+  }
+
+  .btn-block {
+    width: 100% !important;
+  }
+  .tag-bar-label {
+    display: none;
+  }
+
+  .tag-chip {
+    padding: 0 6px !important;
+    font-size: 11px !important;
+    line-height: 22px !important;
+  }
+
+  .tag-chip-count {
+    margin-left: 2px;
+    font-size: 10px;
+  }
+
+  .tag-bar-btn {
+    font-size: 11px !important;
+  }
+}

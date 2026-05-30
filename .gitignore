@@ -1,0 +1,40 @@
+# ── Python ────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# ── Node ──────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+
+# ── Build output ──────────────────────────────────────
+web/static/dist/
+frontend/dist/
+
+# ── Sensitive data (local only, do not upload) ────────
+*.xlsx
+covers/
+thumbnails/
+backups/
+
+# ── Tags / sample data (personal) ────────────────────
+sample_tags.json
+frontend/tags_output.json
+
+# ── OS ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# ── IDE ───────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+
+# ── Environment ───────────────────────────────────────
+.env
+*.env.local

@@ -1,0 +1,23 @@
+{
+  "path_config": {
+    "excel_dir": "./",
+    "backup_dir": "./backups",
+    "book_dirs": [],
+    "image_dirs": [],
+    "movie_dirs": []
+  },
+  "tag_config": {
+    "available_tags": ["小说", "历史", "科技", "文学", "艺术", "教育", "哲学", "经济", "管理", "生活"],
+    "delimiter": ",",
+    "allow_custom": true
+  },
+  "backup_config": {
+    "backup_frequency": "every_operation",
+    "backup_retention": 10
+  },
+  "log_config": {
+    "log_path": "./logs",
+    "log_level": "info",
+    "log_retention_days": 30
+  }
+}
