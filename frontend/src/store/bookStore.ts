@@ -10,10 +10,12 @@ interface BookStore {
   per_page: number;
   loading: boolean;
   search: string;
+  category: string;
   selectedIds: string[];
 
-  loadBooks: (params?: { page?: number; search?: string }) => Promise<void>;
+  loadBooks: (params?: { page?: number; search?: string; category?: string; per_page?: number; sort_by?: string }) => Promise<void>;
   setSearch: (search: string) => void;
+  setCategory: (category: string) => void;
   importFiles: (paths: string[]) => Promise<ImportResult[]>;
   removeBook: (id: string) => Promise<void>;
   toggleSelect: (id: string) => void;
@@ -28,16 +30,19 @@ export const useBookStore = create<BookStore>((set, get) => ({
   per_page: 50,
   loading: false,
   search: '',
+  category: '',
   selectedIds: [],
 
   loadBooks: async (params) => {
     set({ loading: true });
     try {
-      const { search } = get();
+      const { search, category } = get();
       const res = await fetchBooks({
         page: params?.page || 1,
         search: params?.search ?? search,
-        per_page: 50,
+        category: (params?.category ?? category) || undefined,
+        sort_by: params?.sort_by || 'category',
+        per_page: params?.per_page ?? 5000,
       });
       set({ books: res.records, total: res.total, page: res.page, loading: false });
     } catch {
@@ -47,6 +52,7 @@ export const useBookStore = create<BookStore>((set, get) => ({
   },
 
   setSearch: (search) => set({ search }),
+  setCategory: (category) => set({ category }),
 
   importFiles: async (paths) => {
     const results = await importBooks(paths);

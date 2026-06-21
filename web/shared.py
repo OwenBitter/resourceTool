@@ -120,6 +120,7 @@ def get_excel(resource_type: str) -> ResourceExcelManager:
         headers=type_def['headers'],
         header_labels=type_def['header_labels'],
         id_field=type_def['id_field'],
+        path_resolver=_resolve_path,
     )
     _excel_caches[resource_type] = excel
     _cache_loaded_at[resource_type] = now

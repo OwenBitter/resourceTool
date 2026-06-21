@@ -11,9 +11,10 @@ import subprocess
 
 from flask import Blueprint, jsonify, request, send_file
 
-from web.shared import get_excel, invalidate_excel_cache
+from web.shared import get_excel, invalidate_excel_cache, _resolve_path
 from web.server_state import invalidate_state
 from web.validation import safe_int, safe_float, safe_string, safe_str_list, validate_sort, error_response
+from core.code_tagging import tag_movie_by_code
 
 movies_bp = Blueprint('movies', __name__, url_prefix='/api/movies')
 
@@ -316,7 +317,7 @@ def play_movie(movie_id: str):
         return jsonify({'error': '未找到该影片'}), 404
 
     record = excel._row_to_record([cell.value for cell in row])
-    file_path = record.get('file_path', '')
+    file_path = _resolve_path(record.get('file_path', ''))
     if not file_path or not os.path.exists(file_path):
         return jsonify({'error': '文件不存在'}), 404
 
@@ -339,7 +340,7 @@ def open_movie_folder(movie_id: str):
         return jsonify({'error': '未找到该影片'}), 404
 
     record = excel._row_to_record([cell.value for cell in row])
-    file_path = record.get('file_path', '')
+    file_path = _resolve_path(record.get('file_path', ''))
     if not file_path or not os.path.exists(file_path):
         return jsonify({'error': '文件不存在'}), 404
 
@@ -361,7 +362,7 @@ def validate_paths():
     missing = []
     valid = 0
     for r in records:
-        fp = r.get('file_path', '')
+        fp = _resolve_path(r.get('file_path', ''))
         if fp and os.path.exists(fp):
             valid += 1
         else:
@@ -406,9 +407,10 @@ def repair_path():
 
     found_path = None
     for d in search_dirs:
-        if not os.path.isdir(d):
+        d_resolved = _resolve_path(d)
+        if not os.path.isdir(d_resolved):
             continue
-        for root, _, files in os.walk(d):
+        for root, _, files in os.walk(d_resolved):
             for f in files:
                 f_code = os.path.splitext(f)[0]
                 if f_code.upper() == code.upper():
@@ -498,6 +500,60 @@ def serve_cover(movie_id: str):
             return send_file(cover_path)
 
     return jsonify({'error': '封面不存在'}), 404
+
+
+# ── 番号标签 ──────────────────────────────────────────────────────────
+
+@movies_bp.route('/tag-by-code', methods=['POST'])
+def api_tag_by_code():
+    """根据番号前缀为所有影片自动打标签（异步）。"""
+    data = request.get_json() or {}
+    ids = data.get('ids', None)  # None = 全部
+
+    excel = get_excel('movies')
+    records = excel.get_all_records()
+
+    if ids:
+        id_set = set(ids)
+        records = [r for r in records if r.get('movie_id', '') in id_set]
+
+    tag_col = excel._get_column_index('tags')
+    id_col = excel._get_column_index(excel.id_field)
+    matched = 0
+    tag_counts: dict[str, int] = {}
+
+    for r in records:
+        movie_id = r.get('movie_id', '')
+        movie_name = (r.get('movie_name', '') or
+                      os.path.splitext(r.get('file_name', ''))[0])
+        existing_tags = r.get('tags', '') or ''
+
+        new_tags = tag_movie_by_code(movie_name, existing_tags)
+        if not new_tags:
+            continue
+
+        matched += 1
+        for t in new_tags:
+            tag_counts[t] = tag_counts.get(t, 0) + 1
+
+        row = excel.find_row_by_id(movie_id)
+        if row:
+            merged = ','.join(
+                sorted(set(
+                    t.strip() for t in existing_tags.split(',') if t.strip()
+                ) | set(new_tags))
+            )
+            row[tag_col].value = merged
+
+    excel.save()
+    invalidate_excel_cache('movies')
+    invalidate_state('movies')
+
+    return jsonify({
+        'matched': matched,
+        'total': len(records),
+        'tags_added': dict(sorted(tag_counts.items(), key=lambda x: -x[1])),
+    })
 
 
 # ── 统计 ──────────────────────────────────────────────────────────────

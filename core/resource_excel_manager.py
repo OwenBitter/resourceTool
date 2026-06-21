@@ -21,15 +21,22 @@ class ResourceExcelManager:
             headers=['book_id', 'title', 'author', ...],
             header_labels={'book_id': '编号', 'title': '书名', ...},
             logger=logger,
+            path_resolver=resolve_path_fn,  # 可选：统一路径格式转换（WSL ↔ Windows）
         )
+
+    注意事项:
+        - `delete_record()` 会自动 `save()` 持久化到文件
+        - 传入 `path_resolver` 后，所有 `_row_to_record()` 读取的 `file_path`
+          字段会自动进行路径格式转换
     """
 
-    def __init__(self, excel_path, headers, header_labels, logger=None, id_field='book_id'):
+    def __init__(self, excel_path, headers, header_labels, logger=None, id_field='book_id', path_resolver=None):
         self.excel_path = os.path.abspath(excel_path)
         self.headers = headers
         self.header_labels = header_labels
         self.logger = logger
         self.id_field = id_field
+        self.path_resolver = path_resolver  # optional: fn(path)->path 用于统一路径格式转换
         self._label_to_key = {}
         self._lock = threading.RLock()  # 保护所有 Excel I/O 操作
 
@@ -114,6 +121,9 @@ class ResourceExcelManager:
         for key in self.headers:
             if key not in record:
                 record[key] = ''
+        # 统一路径格式转换（如 WSL /mnt/e/... → Windows E:\...）
+        if self.path_resolver and 'file_path' in record and record['file_path']:
+            record['file_path'] = self.path_resolver(record['file_path'])
         return record
 
     def find_row_by_path(self, file_path):
@@ -146,13 +156,14 @@ class ResourceExcelManager:
             return self.sheet[row_num]
 
     def delete_record(self, resource_id):
-        """按 ID 删除一行。返回 True 表示已删除。"""
+        """按 ID 删除一行并保存到文件。返回 True 表示已删除。"""
         with self._lock:
             row_num = self._row_index.get(resource_id)
             if row_num is None:
                 return False
             self.sheet.delete_rows(row_num)
             self._invalidate_row_index()
+            self.save()
             return True
 
     def get_all_records(self):

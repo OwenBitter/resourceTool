@@ -29,6 +29,7 @@ from web.routes.search import search_bp
 from web.routes.backups import backups_bp
 from web.routes.progress import progress_bp
 from web.routes.metadata import metadata_bp
+from web.routes.scanner import scanner_bp
 
 app = Flask(__name__)
 CORS(app)
@@ -45,6 +46,7 @@ app.register_blueprint(search_bp)
 app.register_blueprint(backups_bp)
 app.register_blueprint(progress_bp)
 app.register_blueprint(metadata_bp)
+app.register_blueprint(scanner_bp)
 
 
 # ─── SPA 静态文件服务 ─────────────────────────────────────────────────
@@ -78,10 +80,10 @@ def not_found(e):
 
 
 if __name__ == '__main__':
-    host = os.environ.get('FLASK_HOST', '127.0.0.1')
-    port = int(os.environ.get('FLASK_PORT', '5000'))
+    host = os.environ.get('FLASK_HOST', '0.0.0.0')
+    port = int(os.environ.get('FLASK_PORT', '5001'))
 
     # 使用 werkzeug 启动（比 app.run() 更可靠，避免 Windows 端口重用问题）
     from werkzeug.serving import run_simple
     print(f'[resourceTool] 启动: http://{host}:{port}')
-    run_simple(host, port, app, use_reloader=False, use_debugger=False)
+    run_simple(host, port, app, use_reloader=True, use_debugger=True)

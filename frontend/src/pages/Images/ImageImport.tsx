@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Card, Button, Input, List, Tag, message, Steps, Result, Space, Alert, Typography, Row, Col, Statistic, Modal, Table, Spin,
 } from 'antd';
 import {
-  ArrowLeftOutlined, FileAddOutlined, ImportOutlined, CheckCircleOutlined,
+  FileAddOutlined, ImportOutlined, CheckCircleOutlined,
   WarningOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import { importImages, previewImportImages, fetchImageDuplicates } from '../../api';
@@ -36,8 +35,13 @@ interface ImportResultItem {
   status: string;
 }
 
-const ImageImport: React.FC = () => {
-  const navigate = useNavigate();
+interface ImageImportModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+}
+
+const ImageImportModal: React.FC<ImageImportModalProps> = ({ open, onClose, onSuccess }) => {
   const [step, setStep] = useState(0);
   const [filePaths, setFilePaths] = useState('');
   const [previewResults, setPreviewResults] = useState<PreviewItem[]>([]);
@@ -45,6 +49,18 @@ const ImageImport: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [duplicatesModalOpen, setDuplicatesModalOpen] = useState(false);
   const [dupData, setDupData] = useState<any>(null);
+
+  const resetState = () => {
+    setStep(0);
+    setFilePaths('');
+    setPreviewResults([]);
+    setImportResults([]);
+  };
+
+  const handleClose = () => {
+    resetState();
+    onClose();
+  };
 
   const handlePreview = async () => {
     const paths = filePaths.split('\n').map((p) => p.trim()).filter(Boolean);
@@ -99,23 +115,25 @@ const ImageImport: React.FC = () => {
     }
   };
 
+  const handleImportDone = () => {
+    resetState();
+    onSuccess?.();
+    onClose();
+  };
+
   const duplicatesCount = previewResults.filter((r) => r.is_duplicate).length;
   const validResults = previewResults.filter((r) => r.status !== 'not_found' && r.status !== 'skipped');
   const newCount = previewResults.filter((r) => !r.is_duplicate && r.status !== 'not_found' && r.status !== 'skipped').length;
 
   return (
-    <div>
-      <Button
-        type="text"
-        icon={<ArrowLeftOutlined />}
-        onClick={() => navigate('/images')}
-        style={{ marginBottom: 16, fontSize: 16 }}
-      >
-        返回图片列表
-      </Button>
-
-      <h1 className="page-title">导入图片</h1>
-
+    <Modal
+      title="导入图片"
+      open={open}
+      onCancel={handleClose}
+      footer={null}
+      width={800}
+      destroyOnClose
+    >
       <Steps
         current={step}
         style={{ marginBottom: 32 }}
@@ -234,8 +252,8 @@ const ImageImport: React.FC = () => {
                   className="island-btn">
                   继续导入
                 </Button>
-                <Button onClick={() => navigate('/images')} style={{ borderRadius: 14 }}>
-                  查看图片列表
+                <Button onClick={handleImportDone} style={{ borderRadius: 14 }}>
+                  完成
                 </Button>
               </Space>
             }
@@ -319,8 +337,8 @@ const ImageImport: React.FC = () => {
           </div>
         ) : <Spin />}
       </Modal>
-    </div>
+    </Modal>
   );
 };
 
-export default ImageImport;
+export default ImageImportModal;

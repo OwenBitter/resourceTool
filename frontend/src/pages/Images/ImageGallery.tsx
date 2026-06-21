@@ -8,7 +8,9 @@ import {
   TagsOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import { useImageStore } from '../../store/imageStore';
+import { validateImagePaths } from '../../api';
 import BatchActionsBar from '../../components/BatchActionsBar';
+import ImageImportModal from './ImageImport';
 
 const { confirm } = Modal;
 
@@ -32,6 +34,8 @@ const ImageGallery: React.FC = () => {
   } = useImageStore();
 
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [pathValidating, setPathValidating] = useState(false);
 
   useEffect(() => {
     loadImages();
@@ -44,6 +48,37 @@ const ImageGallery: React.FC = () => {
       onOk: () => removeImage(id),
       okButtonProps: { danger: true },
     });
+  };
+
+  const handleValidatePaths = async () => {
+    setPathValidating(true);
+    try {
+      const res = await validateImagePaths();
+      if (res.missing_count === 0) {
+        message.success(`所有 ${res.total} 个文件路径均有效`);
+      } else {
+        Modal.warning({
+          title: '文件路径验证结果',
+          content: (
+            <div>
+              <p>有效: {res.valid} / {res.total}</p>
+              <p style={{ color: '#ff4d4f' }}>丢失: {res.missing_count}</p>
+              {res.missing.slice(0, 20).map((m) => (
+                <div key={m.image_id} style={{ fontSize: 12, marginBottom: 4 }}>
+                  {m.file_name}: {m.file_path || '无路径'}
+                </div>
+              ))}
+              {res.missing.length > 20 && <div>...还有 {res.missing.length - 20} 个</div>}
+            </div>
+          ),
+          okText: '知道了',
+        });
+      }
+    } catch {
+      message.error('验证失败');
+    } finally {
+      setPathValidating(false);
+    }
   };
 
   const getFileExt = (name: string) => {
@@ -62,6 +97,10 @@ const ImageGallery: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 className="page-title" style={{ marginBottom: 0 }}>图片管理</h1>
         <Space>
+          <Button icon={<SearchOutlined />} loading={pathValidating}
+            onClick={handleValidatePaths} className="island-btn">
+            验证路径
+          </Button>
           <Button
             type={viewMode === 'grid' ? 'primary' : 'default'}
             onClick={() => setViewMode('grid')}
@@ -77,7 +116,7 @@ const ImageGallery: React.FC = () => {
             列表视图
           </Button>
           <Button type="primary" className="island-btn" icon={<PlusOutlined />}
-            onClick={() => navigate('/images/import')}>
+            onClick={() => setImportModalOpen(true)}>
             导入图片
           </Button>
         </Space>
@@ -113,7 +152,7 @@ const ImageGallery: React.FC = () => {
               <div style={{ textAlign: 'center', padding: 60, color: '#aaa' }}>
                 <PictureOutlined style={{ fontSize: 48, marginBottom: 16 }} />
                 <p>暂无图片数据</p>
-                <Button type="primary" onClick={() => navigate('/images/import')}
+                <Button type="primary" onClick={() => setImportModalOpen(true)}
                   className="island-btn">导入图片</Button>
               </div>
             </Card>
@@ -322,6 +361,12 @@ const ImageGallery: React.FC = () => {
         selectedIds={selectedIds}
         onClear={clearSelection}
         onComplete={() => { clearSelection(); loadImages(); }}
+      />
+
+      <ImageImportModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onSuccess={() => { loadImages(); }}
       />
     </div>
   );

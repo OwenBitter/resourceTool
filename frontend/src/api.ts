@@ -16,6 +16,7 @@ export async function fetchBooks(params?: {
   per_page?: number;
   search?: string;
   tags?: string[];
+  category?: string;
   status?: string;
   sort_by?: string;
   sort_order?: string;
@@ -35,6 +36,16 @@ export async function updateBook(id: string, data: Partial<Book>): Promise<void>
 
 export async function deleteBook(id: string): Promise<void> {
   await http.delete(`/books/${id}`);
+}
+
+export async function renameBookFile(id: string, newName: string): Promise<{
+  success: boolean;
+  old_name: string;
+  new_name: string;
+  file_path: string;
+}> {
+  const res = await http.post(`/books/${id}/rename`, { new_name: newName });
+  return res.data;
 }
 
 export async function importBooks(filePaths: string[]): Promise<ImportResult[]> {
@@ -197,6 +208,16 @@ export async function batchStatus(resource: string, ids: string[], status: strin
   return res.data;
 }
 
+export async function batchMove(resource: string, ids: string[], targetDir: string): Promise<{ success: boolean; moved: number; errors: any[] }> {
+  const res = await http.post('/batch/move', { resource, ids, target_dir: targetDir });
+  return res.data;
+}
+
+export async function batchCopy(resource: string, ids: string[], targetDir: string): Promise<{ success: boolean; copied: number; errors: any[] }> {
+  const res = await http.post('/batch/copy', { resource, ids, target_dir: targetDir });
+  return res.data;
+}
+
 // ── Cross-type Search ─────────────────────────────────────────────────
 
 export interface SearchResult {
@@ -316,6 +337,35 @@ export async function deleteBackup(filename: string): Promise<{
   return res.data;
 }
 
+// ── Scanner ────────────────────────────────────────────────────────────
+
+export async function startScan(directories?: string[]): Promise<{ task_id: string }> {
+  const res = await http.post('/scanner/scan', { directories });
+  return res.data;
+}
+
+export async function getScanStatus(taskId: string): Promise<{
+  running: boolean;
+  total: number;
+  done: number;
+  current: string;
+  messages?: string[];
+}> {
+  const res = await http.get('/scanner/status', { params: { task_id: taskId } });
+  return res.data;
+}
+
+// ── Tag by Code ────────────────────────────────────────────────────────
+
+export async function tagMoviesByCode(ids?: string[]): Promise<{
+  matched: number;
+  total: number;
+  tags_added: Record<string, number>;
+}> {
+  const res = await http.post('/movies/tag-by-code', { ids });
+  return res.data;
+}
+
 // ── Stats ──────────────────────────────────────────────────────────────
 
 export async function fetchOverview(): Promise<OverviewStats> {
@@ -332,6 +382,103 @@ export async function browseDirectory(path: string): Promise<any[]> {
 
 export async function openFile(path: string): Promise<void> {
   await http.post('/files/open', { path });
+}
+
+// ── Book Organize & Find New ─────────────────────────────────────────
+
+export interface OrganizeFileItem {
+  book_id?: string;
+  file_path: string;
+  old_name: string;
+  new_name: string;
+  category: string;
+  target_path: string;
+  status?: string;
+}
+
+export interface OrganizeNewResponse {
+  results: OrganizeFileItem[];
+  total: number;
+  dry_run: boolean;
+}
+
+export async function organizeBookFilenames(dryRun: boolean = true): Promise<OrganizeNewResponse> {
+  const res = await http.post('/books/organize-new', { dry_run: dryRun });
+  return res.data;
+}
+
+export interface FindCollectItem {
+  file_name: string;
+  title: string;
+  clean_title: string;
+  new_name?: string;       // 用户编辑后的新文件名
+  is_duplicate: boolean;
+  can_overwrite?: boolean;  // 新文件更大，可覆盖旧文件
+  existing_size?: number;   // 已存在文件的大小（用于比较）
+  size?: number;            // 新文件大小
+  duplicate_type?: string;  // 'filename' | 'title' | null
+  file_path: string;
+  target_path: string;
+  status?: string;
+  imported?: boolean;
+  updated_existing?: boolean;
+}
+
+export interface FindCollectResponse {
+  results: FindCollectItem[];
+  total_found: number;
+  duplicates: number;
+  dry_run: boolean;
+  imported?: number;
+}
+
+export async function findAndCollectBooks(dryRun: boolean = true, renames?: Record<string, string>, overwrites?: string[], targetDir?: string): Promise<FindCollectResponse> {
+  const res = await http.post('/books/find-and-collect', { dry_run: dryRun, renames, overwrites, target_dir: targetDir });
+  return res.data;
+}
+
+export async function scanAndImportBooks(): Promise<{
+  total_found: number;
+  imported: number;
+  updated: number;
+  errors: any[];
+  by_category: Record<string, number>;
+}> {
+  const res = await http.post('/books/scan-and-import');
+  return res.data;
+}
+
+export async function renameNewBooks(renames: Record<string, string>): Promise<{
+  results: Array<{ old_name: string; new_name: string; status: string; error?: string }>;
+  total: number;
+  ok_count: number;
+}> {
+  const res = await http.post('/books/rename-new', { renames });
+  return res.data;
+}
+
+// ── Books Path Validation ─────────────────────────────────────────
+
+export async function validateBookPaths(): Promise<{
+  total: number;
+  valid: number;
+  missing_count: number;
+  missing: Array<{ book_id: string; file_name: string; file_path: string; title: string }>;
+}> {
+  const res = await http.post('/books/validate-paths');
+  return res.data;
+}
+
+// ── Images Path Validation ────────────────────────────────────────
+
+export async function validateImagePaths(): Promise<{
+  total: number;
+  valid: number;
+  missing_count: number;
+  missing: Array<{ image_id: string; file_name: string; file_path: string }>;
+}> {
+  const res = await http.post('/images/validate-paths');
+  return res.data;
 }
 
 // ── Images ──────────────────────────────────────────────────────────────

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Card, Row, Col, Tag, Typography, Input, Button, Space, message, Spin, Empty,
-  Tooltip, Statistic, Modal, Popconfirm,
+  Tooltip, Statistic,
 } from 'antd';
 import {
   PlusOutlined, DeleteOutlined, EditOutlined, TagsOutlined, BookOutlined,
-  PictureOutlined, PlaySquareOutlined, ReloadOutlined,
+  PictureOutlined, PlaySquareOutlined, ReloadOutlined, CheckOutlined, CloseOutlined,
 } from '@ant-design/icons';
 import { fetchTagsUsage, addPredefinedTag, removePredefinedTag, renamePredefinedTag, deletePredefinedTagRecords } from '../../api';
 import type { TagUsageItem } from '../../api';
@@ -27,17 +27,9 @@ const TagManager: React.FC = () => {
   const [newTag, setNewTag] = useState('');
   const [adding, setAdding] = useState(false);
 
-  // 重命名
-  const [renameVisible, setRenameVisible] = useState(false);
-  const [renameOldName, setRenameOldName] = useState('');
-  const [renameNewName, setRenameNewName] = useState('');
-  const [renaming, setRenaming] = useState(false);
-
-  // 删除（带记录清理）
-  const [deleteVisible, setDeleteVisible] = useState(false);
-  const [deleteTagName, setDeleteTagName] = useState('');
-  const [deleteCleanRecords, setDeleteCleanRecords] = useState(true);
-  const [deleting, setDeleting] = useState(false);
+  // 重命名（内联模式）
+  const [renamingTag, setRenamingTag] = useState('');
+  const [renameValue, setRenameValue] = useState('');
 
   const loadData = async () => {
     setLoading(true);
@@ -92,26 +84,21 @@ const TagManager: React.FC = () => {
   };
 
   const handleRenameStart = (tag: string) => {
-    setRenameOldName(tag);
-    setRenameNewName(tag);
-    setRenameVisible(true);
+    setRenamingTag(tag);
+    setRenameValue(tag);
   };
 
   const handleRenameConfirm = async () => {
-    const newName = renameNewName.trim();
-    if (!newName) {
-      message.warning('请输入新标签名称');
+    const newName = renameValue.trim();
+    if (!newName || !renamingTag) return;
+    if (newName === renamingTag) {
+      setRenamingTag('');
       return;
     }
-    if (newName === renameOldName) {
-      setRenameVisible(false);
-      return;
-    }
-    setRenaming(true);
     try {
-      const res = await renamePredefinedTag(renameOldName, newName);
-      message.success(`已重命名「${renameOldName}」→「${newName}」(更新 ${res.updated_records} 条记录)`);
-      setRenameVisible(false);
+      const res = await renamePredefinedTag(renamingTag, newName);
+      message.success(`已重命名「${renamingTag}」→「${newName}」(${res.updated_records} 条)`);
+      setRenamingTag('');
       loadData();
     } catch (e: any) {
       if (e?.response?.status === 409) {
@@ -119,22 +106,16 @@ const TagManager: React.FC = () => {
       } else {
         message.error('重命名失败');
       }
-    } finally {
-      setRenaming(false);
     }
   };
 
-  const handleDeleteWithClean = async () => {
-    setDeleting(true);
+  const handleDeleteDirect = async (tag: string) => {
     try {
-      const res = await deletePredefinedTagRecords(deleteTagName, deleteCleanRecords);
-      message.success(`已删除标签「${deleteTagName}」(清理 ${res.cleaned_records} 条记录)`);
-      setDeleteVisible(false);
+      const res = await deletePredefinedTagRecords(tag, true);
+      message.success(`已删除标签「${tag}」(清理 ${res.cleaned_records} 条)`);
       loadData();
     } catch {
-      message.error('删除标签失败');
-    } finally {
-      setDeleting(false);
+      message.error('删除失败');
     }
   };
 
@@ -253,7 +234,22 @@ const TagManager: React.FC = () => {
         ) : (
           predefined.map((item) => (
             <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div style={{ flex: 1 }}>{renderTagBar(item)}</div>
+              {renamingTag === item.name ? (
+                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Input
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onPressEnter={handleRenameConfirm}
+                    style={{ borderRadius: 12, maxWidth: 200 }}
+                    autoFocus
+                    size="small"
+                  />
+                  <Button type="text" size="small" icon={<CheckOutlined style={{ color: '#19c8b9' }} />} onClick={handleRenameConfirm} />
+                  <Button type="text" size="small" icon={<CloseOutlined />} onClick={() => setRenamingTag('')} />
+                </div>
+              ) : (
+                <div style={{ flex: 1 }}>{renderTagBar(item)}</div>
+              )}
               <Tooltip title="重命名">
                 <Button
                   type="text"
@@ -263,17 +259,13 @@ const TagManager: React.FC = () => {
                   style={{ color: '#8a7a6a' }}
                 />
               </Tooltip>
-              <Tooltip title="删除标签（可同时清理记录）">
+              <Tooltip title="删除（自动清理记录）">
                 <Button
                   type="text"
                   size="small"
                   danger
                   icon={<DeleteOutlined />}
-                  onClick={() => {
-                    setDeleteTagName(item.name);
-                    setDeleteCleanRecords(true);
-                    setDeleteVisible(true);
-                  }}
+                  onClick={() => handleDeleteDirect(item.name)}
                 />
               </Tooltip>
             </div>
@@ -292,61 +284,6 @@ const TagManager: React.FC = () => {
           ))}
         </Card>
       )}
-
-      {/* 重命名标签弹窗 */}
-      <Modal
-        title={`重命名标签「${renameOldName}」`}
-        open={renameVisible}
-        onOk={handleRenameConfirm}
-        onCancel={() => setRenameVisible(false)}
-        confirmLoading={renaming}
-        okText="重命名"
-        cancelText="取消"
-      >
-        <div style={{ margin: '16px 0' }}>
-          <div style={{ marginBottom: 8, color: '#8a7a6a', fontSize: 13 }}>
-            新标签名（将更新所有资源类型的记录）
-          </div>
-          <Input
-            value={renameNewName}
-            onChange={(e) => setRenameNewName(e.target.value)}
-            onPressEnter={handleRenameConfirm}
-            placeholder="输入新标签名称"
-            style={{ borderRadius: 12 }}
-            maxLength={20}
-            autoFocus
-          />
-        </div>
-      </Modal>
-
-      {/* 删除标签弹窗（带记录清理选项） */}
-      <Modal
-        title={`删除标签「${deleteTagName}」`}
-        open={deleteVisible}
-        onOk={handleDeleteWithClean}
-        onCancel={() => setDeleteVisible(false)}
-        confirmLoading={deleting}
-        okText="删除"
-        cancelText="取消"
-        okButtonProps={{ danger: true }}
-      >
-        <div style={{ margin: '16px 0' }}>
-          <p style={{ color: '#8a7a6a', fontSize: 13 }}>
-            将从预定义列表中移除「{deleteTagName}」
-          </p>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginTop: 12 }}>
-            <input
-              type="checkbox"
-              checked={deleteCleanRecords}
-              onChange={(e) => setDeleteCleanRecords(e.target.checked)}
-              style={{ width: 16, height: 16, cursor: 'pointer' }}
-            />
-            <span style={{ fontSize: 13, color: '#5a4a3a' }}>
-              同时从所有资源记录中清理此标签
-            </span>
-          </label>
-        </div>
-      </Modal>
     </div>
   );
 };

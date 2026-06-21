@@ -2,15 +2,30 @@
   "path_config": {
     "excel_dir": "./",
     "backup_dir": "./backups",
-    "book_dirs": [],
+    "book_dirs": [
+      "E:/小说",
+      "E:/BaiduNetdiskDownload"
+    ],
     "image_dirs": [],
-    "movie_dirs": [],
-    "movie_covers_dir": "./covers"
+    "movie_dirs": [
+      "E:/BaiduNetdiskDownload/日本",
+      "E:/BaiduNetdiskDownload/电影分类"
+    ],
+    "movie_covers_dir": "E:/tools/_dev/resourceTool/covers"
   },
   "tag_config": {
-    "available_tags": ["小说", "历史", "科技", "文学", "艺术", "教育", "哲学", "经济", "管理", "生活"],
+    "available_tags": ["中字", "无码", "高清", "4K", "巨乳", "美少女", "熟女", "痴女", "剧情", "素人", "合集", "美体", "辣妹", "偶像", "企划", "写真", "人妻", "漫改", "硬核", "催眠", "高画质", "本中", "溜池", "加勒比", "一本道"],
     "delimiter": ",",
-    "allow_custom": true
+    "allow_custom": true,
+    "tag_templates": {
+      "经典收藏": ["高清", "中字", "推荐", "收藏"],
+      "新片速递": ["新片", "高清"],
+      "已阅归档": ["已阅"],
+      "待整理": ["待分类"]
+    }
+  },
+  "format_config": {
+    "supported_formats": [".mp4", ".mkv", ".avi", ".mov", ".rmvb", ".flv", ".wmv", ".ts", ".m2ts", ".webm"]
   },
   "backup_config": {
     "backup_frequency": "every_operation",

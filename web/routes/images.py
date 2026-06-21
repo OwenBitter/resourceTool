@@ -7,7 +7,7 @@ import os
 
 from flask import Blueprint, jsonify, request, send_file
 
-from web.shared import get_excel, invalidate_excel_cache, get_config_dir, filter_records
+from web.shared import get_excel, invalidate_excel_cache, get_config_dir, filter_records, _resolve_path
 from web.server_state import invalidate_state
 from web.validation import safe_int, safe_string, safe_str_list, validate_sort, error_response
 from images.exif_reader import extract_exif
@@ -141,7 +141,7 @@ def serve_thumbnail(image_id: str):
         return jsonify({'error': '未找到该图片'}), 404
 
     record = excel._row_to_record([cell.value for cell in row])
-    file_path = record.get('file_path', '')
+    file_path = _resolve_path(record.get('file_path', ''))
     if not file_path or not os.path.exists(file_path):
         return jsonify({'error': '源文件不存在'}), 404
 
@@ -163,7 +163,7 @@ def serve_image_file(image_id: str):
         return jsonify({'error': '未找到该图片'}), 404
 
     record = excel._row_to_record([cell.value for cell in row])
-    file_path = record.get('file_path', '')
+    file_path = _resolve_path(record.get('file_path', ''))
     if not file_path or not os.path.exists(file_path):
         return jsonify({'error': '源文件不存在'}), 404
 
@@ -347,4 +347,29 @@ def scan_directories():
     return jsonify({
         'found': len(items),
         'items': items,
+    })
+
+
+@images_bp.route('/validate-paths', methods=['POST'])
+def validate_paths():
+    """验证所有图片文件路径，报告丢失的文件。"""
+    excel = get_excel('images')
+    records = excel.get_all_records()
+    missing = []
+    valid = 0
+    for r in records:
+        fp = _resolve_path(r.get('file_path', ''))
+        if fp and os.path.exists(fp):
+            valid += 1
+        else:
+            missing.append({
+                'image_id': r.get('image_id', ''),
+                'file_name': r.get('file_name', ''),
+                'file_path': fp,
+            })
+    return jsonify({
+        'total': len(records),
+        'valid': valid,
+        'missing_count': len(missing),
+        'missing': missing,
     })

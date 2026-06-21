@@ -6,8 +6,13 @@ import {
 import {
   SearchOutlined, DeleteOutlined, EyeOutlined, StarOutlined,
   PlaySquareOutlined, FolderOpenOutlined, PlusOutlined, ScissorOutlined,
+  RadarChartOutlined, TagsOutlined,
 } from '@ant-design/icons';
-import { fetchMovies, updateMovie, playMovie, openMovieFolder, validateMoviePaths, scanMetadata, getMetadataStatus, fetchTagsUsage } from '../../api';
+import {
+  fetchMovies, updateMovie, playMovie, openMovieFolder,
+  validateMoviePaths, scanMetadata, getMetadataStatus, fetchTagsUsage,
+  startScan, getScanStatus, tagMoviesByCode,
+} from '../../api';
 import type { Movie } from '../../types';
 import BatchActionsBar from '../../components/BatchActionsBar';
 import TagSelector from '../../components/TagSelector';
@@ -66,9 +71,16 @@ const MovieList: React.FC = () => {
   // 路径验证
   const [pathValidating, setPathValidating] = useState(false);
 
-  // 元数据扫描
+  // 元数据扫描 (ffprobe)
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<{ done: number; total: number; current: string } | null>(null);
+
+  // 文件扫描 (scanner)
+  const [fileScanning, setFileScanning] = useState(false);
+  const [fileScanProgress, setFileScanProgress] = useState<{ done: number; total: number; current: string } | null>(null);
+
+  // 番号标签
+  const [tagByCodeLoading, setTagByCodeLoading] = useState(false);
 
   const loadMovies = useCallback(async (params?: { page?: number }) => {
     setLoading(true);
@@ -184,6 +196,56 @@ const MovieList: React.FC = () => {
     } catch {
       setScanning(false);
       message.error('启动扫描失败。请确认已安装 ffprobe。');
+    }
+  };
+
+  const handleFileScan = async () => {
+    setFileScanning(true);
+    setFileScanProgress(null);
+    try {
+      const { task_id } = await startScan();
+      const poll = async () => {
+        const status = await getScanStatus(task_id);
+        setFileScanProgress({
+          done: status.done,
+          total: status.total,
+          current: status.current,
+        });
+        if (status.running) {
+          setTimeout(poll, 1500);
+        } else {
+          setFileScanning(false);
+          const lastMsg = status.messages?.[status.messages.length - 1] || '扫描完成';
+          message.success(lastMsg);
+          loadMovies();
+        }
+      };
+      poll();
+    } catch {
+      setFileScanning(false);
+      message.error('启动文件扫描失败');
+    }
+  };
+
+  const handleTagByCode = async () => {
+    setTagByCodeLoading(true);
+    try {
+      const res = await tagMoviesByCode();
+      if (res.matched === 0) {
+        message.info('没有找到可匹配番号前缀的影片');
+      } else {
+        const tagSummary = Object.entries(res.tags_added)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([tag, count]) => `${tag}(${count})`)
+          .join(', ');
+        message.success(`匹配 ${res.matched} 部影片，新增标签: ${tagSummary}`);
+        loadMovies();
+      }
+    } catch {
+      message.error('番号标签匹配失败');
+    } finally {
+      setTagByCodeLoading(false);
     }
   };
 
@@ -456,6 +518,16 @@ const MovieList: React.FC = () => {
           <Button icon={<StarOutlined />} onClick={() => setQuickRateOpen(true)}
             className="island-btn">
             {isMobile ? '' : '快速评分'}
+          </Button>
+          <Button icon={<RadarChartOutlined />} loading={fileScanning}
+            onClick={handleFileScan} className="island-btn">
+            {fileScanning && fileScanProgress
+              ? `文件扫描 ${fileScanProgress.done}/${fileScanProgress.total}`
+              : (isMobile ? '' : '扫描文件')}
+          </Button>
+          <Button icon={<TagsOutlined />} loading={tagByCodeLoading}
+            onClick={handleTagByCode} className="island-btn">
+            {isMobile ? '' : '自动标签'}
           </Button>
           <Button icon={<ScissorOutlined />} loading={scanning}
             onClick={handleMetadataScan} className="island-btn">

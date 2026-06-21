@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  Button, Space, Modal, Select, message, Typography,
+  Button, Space, Modal, Select, message, Typography, Input,
 } from 'antd';
 import {
   TagsOutlined, DeleteOutlined, SwapOutlined, CloseOutlined,
+  FolderOpenOutlined, CopyOutlined,
 } from '@ant-design/icons';
-import { batchTag, batchDelete, batchStatus } from '../api';
+import { batchTag, batchDelete, batchStatus, batchMove, batchCopy } from '../api';
 import TagSelector from './TagSelector';
 
 const { Text } = Typography;
@@ -34,6 +35,9 @@ const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
   const [selectedStatus, setSelectedStatus] = useState('');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [moveModalOpen, setMoveModalOpen] = useState(false);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
+  const [targetDir, setTargetDir] = useState('');
 
   if (selectedIds.length === 0) return null;
 
@@ -94,6 +98,44 @@ const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
     }
   };
 
+  const handleBatchMove = async () => {
+    if (!targetDir.trim()) {
+      message.warning('请输入目标目录');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await batchMove(resource, selectedIds, targetDir.trim());
+      message.success(`已移动 ${res.moved} 个文件${res.errors?.length ? `，${res.errors.length} 个错误` : ''}`);
+      setMoveModalOpen(false);
+      setTargetDir('');
+      onComplete();
+    } catch {
+      message.error('批量移动失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBatchCopy = async () => {
+    if (!targetDir.trim()) {
+      message.warning('请输入目标目录');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await batchCopy(resource, selectedIds, targetDir.trim());
+      message.success(`已复制 ${res.copied} 个文件${res.errors?.length ? `，${res.errors.length} 个错误` : ''}`);
+      setCopyModalOpen(false);
+      setTargetDir('');
+      onComplete();
+    } catch {
+      message.error('批量复制失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       {/* 浮动操作栏 */}
@@ -140,6 +182,20 @@ const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
             style={{ borderRadius: 14 }}
           >
             批量状态
+          </Button>
+          <Button
+            icon={<FolderOpenOutlined />}
+            onClick={() => { setMoveModalOpen(true); setTargetDir(''); }}
+            style={{ borderRadius: 14 }}
+          >
+            批量移动
+          </Button>
+          <Button
+            icon={<CopyOutlined />}
+            onClick={() => { setCopyModalOpen(true); setTargetDir(''); }}
+            style={{ borderRadius: 14 }}
+          >
+            批量复制
           </Button>
           <Button
             danger
@@ -234,7 +290,55 @@ const BatchActionsBar: React.FC<BatchActionsBarProps> = ({
         <p style={{ color: '#5a4a3a' }}>
           确定要删除选中的 <strong>{selectedIds.length}</strong> 条记录吗？
         </p>
-        <p style={{ color: '#ff4d4f', fontSize: 13 }}>此操作不可撤销！</p>
+        <p style={{ color: '#ff4d4f', fontSize: 13 }}>源文件也将一同删除！此操作不可撤销！</p>
+      </Modal>
+
+      {/* 批量移动弹窗 */}
+      <Modal
+        title="批量移动文件"
+        open={moveModalOpen}
+        onOk={handleBatchMove}
+        onCancel={() => { setMoveModalOpen(false); setTargetDir(''); }}
+        okText="确认移动"
+        cancelText="取消"
+        confirmLoading={loading}
+      >
+        <div style={{ marginBottom: 8, color: '#5a4a3a' }}>
+          将选中 <strong>{selectedIds.length}</strong> 个文件移动到：
+        </div>
+        <Input
+          placeholder="目标目录路径，如 E:\Movies\Classified"
+          value={targetDir}
+          onChange={(e) => setTargetDir(e.target.value)}
+          style={{ borderRadius: 12 }}
+        />
+        <div style={{ marginTop: 8, color: '#8a7a6a', fontSize: 12 }}>
+          移动后 Excel 中的文件路径将自动更新
+        </div>
+      </Modal>
+
+      {/* 批量复制弹窗 */}
+      <Modal
+        title="批量复制文件"
+        open={copyModalOpen}
+        onOk={handleBatchCopy}
+        onCancel={() => { setCopyModalOpen(false); setTargetDir(''); }}
+        okText="确认复制"
+        cancelText="取消"
+        confirmLoading={loading}
+      >
+        <div style={{ marginBottom: 8, color: '#5a4a3a' }}>
+          将选中 <strong>{selectedIds.length}</strong> 个文件复制到：
+        </div>
+        <Input
+          placeholder="目标目录路径，如 E:\Backup\Movies"
+          value={targetDir}
+          onChange={(e) => setTargetDir(e.target.value)}
+          style={{ borderRadius: 12 }}
+        />
+        <div style={{ marginTop: 8, color: '#8a7a6a', fontSize: 12 }}>
+          复制操作不修改 Excel 中的路径
+        </div>
       </Modal>
     </>
   );

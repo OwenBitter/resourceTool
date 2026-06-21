@@ -79,6 +79,7 @@ export interface ParseResult {
   isbn: string;
   original: string;
   cleaned: string;
+  clean_title: string;
   confidence: number;
 }
 
